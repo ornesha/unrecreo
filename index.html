@@ -213,6 +213,8 @@ p,li,.lead,.sub{text-wrap:pretty}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid rgba(23,18,26,.15);padding-top:22px;margin-top:110px;position:relative}
 .foot .logo{width:141.5px;height:auto;overflow:visible;color:var(--tinta)}
 .foot small{font-size:12px;opacity:.6}
+.foot-l{display:flex;gap:4px 24px;margin-left:auto}.foot-l a{font-size:14px;color:inherit;text-decoration:none;padding:12px 0}.foot-l a:hover{text-decoration:underline;text-underline-offset:4px}.nota a{color:inherit;text-underline-offset:3px}
+@media (max-width:600px){.foot{flex-wrap:wrap}.foot-l{order:3;width:100%;margin:0}}
 
 
 .kern-f{margin-right:.035em} /* la F y la i se tocaban con el tracking apretado */
@@ -906,6 +908,7 @@ a.profile{text-decoration:none;color:inherit}
       </div>
       <footer class="foot">
         <svg class="logo" viewBox="0 26 345 123" role="img" aria-label="(re)creo"><use href="#logo"/></svg>
+        <nav class="foot-l" aria-label="Información legal"><a href="https://unrecreo.com/privacidad.html" target="_blank" rel="noopener">Privacidad</a><a href="https://unrecreo.com/condiciones.html" target="_blank" rel="noopener">Condiciones</a></nav>
         <small>creo en lo que creo.</small>
       </footer>
     </div>
@@ -1594,7 +1597,7 @@ addEventListener('scroll',on,{passive:true});addEventListener('resize',on);on()}
  function subir(){if(!REAL)return;clearTimeout(espera);espera=setTimeout(()=>{if(!perfil)return;const d=perfil;token().then(t=>pedir('/auth/v1/user',{data:d},t,'PUT')).then(()=>uid&&ficha()).catch(()=>errTipos(G,'No pudimos guardar el cambio. Revisá tu conexión.'))},700)}
  function salir(){clearTimeout(espera);perfil=null;sesion=null;uid='';correo='';$('mio-ce').textContent='';fotoU='';recreos=[];muro=[];gente=[];persona=null;compa=null;filtra='';desde=0;actual=null;cargados=false;(guardar('marcha',null),guardar('perfil',null));guardar('sesion',null);barra();ponerHero();cerrar();url('')}
  function empezar(){if(!REAL){ruta(location.hash);if(perfil)traerRecreos();return}
-  $('acc-nota').textContent='Guardamos tu nombre, tu mail, lo que elijas acá y lo que subas después. Podés borrar todo cuando quieras desde tu perfil.';if(!sesion)perfil=null;barra();
+  $('acc-nota').innerHTML='Al crear tu perfil aceptás las <a href="https://unrecreo.com/condiciones.html" target="_blank" rel="noopener">condiciones&nbsp;de&nbsp;uso</a> y la <a href="https://unrecreo.com/privacidad.html" target="_blank" rel="noopener">política&nbsp;de&nbsp;privacidad</a>. Podés borrar todo cuando&nbsp;quieras.';if(!sesion)perfil=null;barra();
   const h=new URLSearchParams(location.hash.slice(1));
   if(h.get('access_token')){abrirSesion({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')});history.replaceState(null,'',location.pathname);if(h.get('type')==='recovery'){traer().catch(()=>{});poner('clave');mostrar(A,'acc-h');return}traer().then(()=>{ruta('#mis-retos');url('#mis-retos')},x=>{if(x&&x.falta){completar(x.nombre);return}salir();ruta('#entrar');$('aviso-red').textContent='No pudimos abrir tu perfil. Probá de nuevo.'});return}
   if(h.get('error_code')||h.get('error')){history.replaceState(null,'',location.pathname);ruta('#entrar');const v=h.get('error_code')==='otp_expired';$('aviso-red').textContent=v?'Ese link venció o ya se usó. Si ya confirmaste tu mail, entrá con tu contraseña.':'No pudimos entrar con esa cuenta. Probá de nuevo o usá tu mail.';return}
