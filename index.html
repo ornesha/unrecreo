@@ -1051,7 +1051,7 @@ a.profile{text-decoration:none;color:inherit}
 
 <script>
 // CUENTAS REALES (Supabase): completar con la dirección del proyecto y la clave "publishable" (es pública; la "secret" no va nunca acá). Vacío = página de prueba, no envía nada
-const CUENTAS={url:'https://nytpqhmumwmlacfnywvt.supabase.co',clave:'sb_publishable_Pn6A1pegecbDCwbbTlG2cg_Xzro0Qz-'};
+const CUENTAS={url:'https://nytpqhmumwmlacfnywvt.supabase.co',clave:'sb_publishable_Pn6A1pegecbDCwbbTlG2cg_Xzro0Qz-',google:'766802780069-ku5i16nkevbjauineniichfclj9nmsl1.apps.googleusercontent.com'};
 // retos por tiempo y por tipo de creatividad. No se repiten hasta haber pasado por todos. Para sumar retos, agregar frases a cada lista
 const TIPOS={diseno:'Diseño',escritura:'Escritura',arte:'Arte',musica:'Música',otros:'Otros'};
 const RETOS={
@@ -1316,6 +1316,7 @@ addEventListener('scroll',on,{passive:true});addEventListener('resize',on);on()}
  // Google y GitHub: si ya eligió sus tipos acá, viajan con la cuenta al volver
  A.querySelectorAll('.red').forEach(b=>b.addEventListener('click',()=>{const n=b.textContent.trim();if(!REAL){$('aviso-red').textContent='Página de prueba: entrar con '+n+' todavía no está conectado.';return}
   const T=tipos(F);guardar('pendiente',modo==='crear'&&T.length?{nombre:F.nombre.value.trim(),tipos:T,otro:F.otro.value.trim(),...novedades(F)}:null);
+  if(b.dataset.red==='google'&&CUENTAS.google){irAGoogle().catch(()=>{$('aviso-red').textContent='No pudimos abrir Google. Probá de nuevo.'});return}
   location.href=CUENTAS.url.replace(/\/+$/,'')+'/auth/v1/authorize?provider='+b.dataset.red+'&redirect_to='+encodeURIComponent(location.origin+location.pathname)}));
  const novedades=f=>f.novedades.checked?{novedades:true,novedades_desde:new Date().toISOString()}:{novedades:false};
  const mover=()=>{if(!ruta(location.hash))cerrar()};addEventListener('popstate',mover);addEventListener('hashchange',mover);
@@ -1339,6 +1340,10 @@ addEventListener('scroll',on,{passive:true});addEventListener('resize',on);on()}
   if(modo==='crear'){perfil=datos;guardar('perfil',perfil);F.reset();barra();ponerHero();ruta('#mis-retos');url('#mis-retos');return}
   const antes=leer('salio');if(antes){perfil=antes;guardar('perfil',perfil);guardar('salio',null);F.reset();barra();ponerHero();ruta('#mis-retos');url('#mis-retos');return}
   error(F.mail,'En esta página de prueba no hay un perfil guardado. Podés crearlo más abajo.')});
+ // Google directo, sin pasar por Supabase: así su pantalla dice unrecreo.com. Devuelve un pase (id_token) que Supabase comprueba con la clave de un solo uso
+ const clave1vez=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ async function irAGoogle(){const nonce=clave1vez(),estado=clave1vez(),h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)),huella=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');guardar('google',{nonce,estado});
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CUENTAS.google,redirect_uri:location.origin+'/',response_type:'id_token',scope:'openid email profile',prompt:'select_account',nonce:huella,state:estado})}
  const vuelta=()=>encodeURIComponent(location.origin+location.pathname);
  function adentro(){return traer().then(()=>{F.reset();ruta('#mis-retos');url('#mis-retos')},x=>{if(x&&x.falta){completar(x.nombre);return}throw x})}
  const entrarCon=(m,c)=>pedir('/auth/v1/token?grant_type=password',{email:m,password:c}).then(j=>{abrirSesion(j);return adentro()});
@@ -1596,10 +1601,13 @@ addEventListener('scroll',on,{passive:true});addEventListener('resize',on);on()}
  function completar(n){perfil=null;(guardar('marcha',null),guardar('perfil',null));barra();poner('completar');if(!A.classList.contains('open'))mostrar(A,'acc-h');F.nombre.value=n||''}
  function subir(){if(!REAL)return;clearTimeout(espera);espera=setTimeout(()=>{if(!perfil)return;const d=perfil;token().then(t=>pedir('/auth/v1/user',{data:d},t,'PUT')).then(()=>uid&&ficha()).catch(()=>errTipos(G,'No pudimos guardar el cambio. Revisá tu conexión.'))},700)}
  function salir(){clearTimeout(espera);perfil=null;sesion=null;uid='';correo='';$('mio-ce').textContent='';fotoU='';recreos=[];muro=[];gente=[];persona=null;compa=null;filtra='';desde=0;actual=null;cargados=false;(guardar('marcha',null),guardar('perfil',null));guardar('sesion',null);barra();ponerHero();cerrar();url('')}
- function empezar(){if(!REAL){ruta(location.hash);if(perfil)traerRecreos();return}
+ function yaEntro(){return traer().then(()=>{ruta('#mis-retos');url('#mis-retos')},x=>{if(x&&x.falta){completar(x.nombre);return}salir();ruta('#entrar');$('aviso-red').textContent='No pudimos abrir tu perfil. Probá de nuevo.'})}
+function empezar(){if(!REAL){ruta(location.hash);if(perfil)traerRecreos();return}
   $('acc-nota').innerHTML='Al crear tu perfil aceptás las <a href="https://unrecreo.com/condiciones.html" target="_blank" rel="noopener">condiciones&nbsp;de&nbsp;uso</a> y la <a href="https://unrecreo.com/privacidad.html" target="_blank" rel="noopener">política&nbsp;de&nbsp;privacidad</a>. Podés borrar todo cuando&nbsp;quieras.';if(!sesion)perfil=null;barra();
   const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('access_token')){abrirSesion({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')});history.replaceState(null,'',location.pathname);if(h.get('type')==='recovery'){traer().catch(()=>{});poner('clave');mostrar(A,'acc-h');return}traer().then(()=>{ruta('#mis-retos');url('#mis-retos')},x=>{if(x&&x.falta){completar(x.nombre);return}salir();ruta('#entrar');$('aviso-red').textContent='No pudimos abrir tu perfil. Probá de nuevo.'});return}
+  if(h.get('access_token')){abrirSesion({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')});history.replaceState(null,'',location.pathname);if(h.get('type')==='recovery'){traer().catch(()=>{});poner('clave');mostrar(A,'acc-h');return}yaEntro();return}
+  if(h.get('id_token')){const g=leer('google');guardar('google',null);history.replaceState(null,'',location.pathname);ruta('#entrar');const mal=()=>{$('aviso-red').textContent='No pudimos entrar con Google. Probá de nuevo.'};if(!g||g.estado!==h.get('state')){mal();return}$('aviso-red').textContent='Entrando con Google…';
+   pedir('/auth/v1/token?grant_type=id_token',{provider:'google',id_token:h.get('id_token'),nonce:g.nonce}).then(j=>{abrirSesion(j);yaEntro()},mal);return}
   if(h.get('error_code')||h.get('error')){history.replaceState(null,'',location.pathname);ruta('#entrar');const v=h.get('error_code')==='otp_expired';$('aviso-red').textContent=v?'Ese link venció o ya se usó. Si ya confirmaste tu mail, entrá con tu contraseña.':'No pudimos entrar con esa cuenta. Probá de nuevo o usá tu mail.';return}
   ruta(location.hash);if(sesion)traer().then(()=>{if(!cargados)traerRecreos()}).catch(x=>{if(x&&x.falta){completar(x.nombre);return}if(x&&x.estado>=400&&x.estado<500&&x.estado!==429)salir()})}
  // ajustes del perfil: se aplican al instante, con al menos un tipo elegido
